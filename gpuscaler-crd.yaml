@@ -1,0 +1,99 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: gpuscalers.whiz.ai
+spec:
+  group: whiz.ai
+  scope: Namespaced
+  names:
+    plural: gpuscalers
+    singular: gpuscaler
+    kind: GPUScaler
+    shortNames:
+      - gsc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: GPU Deployment
+          type: string
+          jsonPath: .status.activeDeployment
+        - name: Namespace
+          type: string
+          jsonPath: .status.activeNamespace
+        - name: Desired Replicas
+          type: integer
+          jsonPath: .status.desiredReplicas
+        - name: Current Replicas
+          type: integer
+          jsonPath: .status.currentReplicas
+        - name: GPU Available
+          type: boolean
+          jsonPath: .status.gpuAvailable
+        - name: GPU Nodes
+          type: integer
+          jsonPath: .status.gpuNodeCount
+        - name: GPU Memory
+          type: string
+          jsonPath: .status.gpuMemory
+        - name: Last Sync
+          type: string
+          jsonPath: .status.lastSyncTime
+        - name: Message
+          type: string
+          jsonPath: .status.message
+          priority: 1
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      subresources:
+        status: {}
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - targetNamespace
+                - gpuDeployment
+              properties:
+                targetNamespace:
+                  type: string
+                  description: "Namespace where the GPU deployment lives."
+                gpuDeployment:
+                  type: string
+                  description: "Name of the GPU deployment to scale."
+                replicas:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                  description: "Desired replicas when a GPU node is available."
+            status:
+              type: object
+              properties:
+                lastSyncTime:
+                  type: string
+                  format: date-time
+                activeDeployment:
+                  type: string
+                activeNamespace:
+                  type: string
+                desiredReplicas:
+                  type: integer
+                  description: "Desired replica count from the spec."
+                currentReplicas:
+                  type: integer
+                  description: "Actual replica count the deployment is scaled to."
+                message:
+                  type: string
+                gpuAvailable:
+                  type: boolean
+                  description: "Whether at least one schedulable GPU node exists in the cluster."
+                gpuNodeCount:
+                  type: integer
+                  description: "Number of schedulable GPU nodes in the cluster."
+                gpuMemory:
+                  type: string
+                  description: "Total GPU memory across all GPU nodes (e.g. '48.0 GB')."
